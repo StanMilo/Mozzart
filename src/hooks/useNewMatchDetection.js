@@ -9,12 +9,29 @@ import {
  * @param {Array} currentMatches - Current matches data
  * @returns {Object} - { isNewMatch, removedMatches, isRemovedMatch }
  */
-export const useNewMatchDetection = (currentMatches) => {
+export const useNewMatchDetection = (currentMatches, resetKey) => {
   const [isNewMatch, setIsNewMatch] = useState({});
   const [isRemovedMatch, setIsRemovedMatch] = useState({});
   const [removedMatches, setRemovedMatches] = useState([]);
   const previousMatchesRef = useRef([]);
   const timeoutRefsRef = useRef({});
+
+  // Reset state when filter context changes (e.g., league/search/favorites)
+  useEffect(() => {
+    // Clear timeouts
+    Object.values(timeoutRefsRef.current).forEach((t) => clearTimeout(t));
+    timeoutRefsRef.current = {};
+    // Reset animations and removed items
+    setIsNewMatch({});
+    setIsRemovedMatch({});
+    setRemovedMatches([]);
+    // Align previous to current filtered dataset to avoid cross-filter carryover
+    if (Array.isArray(currentMatches)) {
+      previousMatchesRef.current = JSON.parse(JSON.stringify(currentMatches));
+    } else {
+      previousMatchesRef.current = [];
+    }
+  }, [resetKey]);
 
   useEffect(() => {
     if (!currentMatches || !Array.isArray(currentMatches)) {

@@ -36,9 +36,14 @@ export const MatchesList = ({ matches }) => {
     return filtered;
   }, [matchesArray, selectedLeague, searchTerm, showFavoritesOnly, favorites]);
 
-  // Run detection ONLY on filtered matches
-  const { isNewMatch, removedMatches, isRemovedMatch } =
-    useNewMatchDetection(filteredForDetection);
+  // Run detection ONLY on filtered matches, reset when filters change
+  const resetKey = `${selectedLeague}|${searchTerm}|${
+    showFavoritesOnly ? "fav" : "all"
+  }`;
+  const { isNewMatch, removedMatches, isRemovedMatch } = useNewMatchDetection(
+    filteredForDetection,
+    resetKey
+  );
 
   const allMatches = useMemo(() => {
     const combined = [...filteredForDetection, ...removedMatches];
@@ -110,14 +115,11 @@ export const MatchesList = ({ matches }) => {
   const handleClearAll = () => {
     setSelectedLeague("");
     setSearchTerm("");
+    setShowFavoritesOnly(false);
   };
 
   if (!matches) {
     return <EmptyStateMessage message="Waiting for data..." />;
-  }
-
-  if (allMatches.length === 0 && !removedMatches.length) {
-    return <EmptyStateMessage message="No matches found" />;
   }
 
   return (
@@ -167,13 +169,15 @@ export const MatchesList = ({ matches }) => {
       </div>
 
       {/* No matches message */}
-      {filteredMatchesList.length === 0 && allMatches.length > 0 && (
+      {filteredMatchesList.length === 0 && (
         <NoMatchesFoundMessage
           selectedLeague={selectedLeague}
           searchTerm={searchTerm}
+          showFavoritesOnly={showFavoritesOnly}
           onClearLeague={handleClearLeague}
           onClearSearch={handleClearSearch}
           onClearAll={handleClearAll}
+          onToggleFavorites={() => setShowFavoritesOnly(false)}
         />
       )}
     </div>
